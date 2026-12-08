@@ -50,7 +50,7 @@ $LAUNCH scripts.base_train $SEP \
     --depth=12 --max-seq-len=1024 --window-pattern=L \
     --mixture=configs/mixtures/baseline.json \
     --num-iterations=2520 \
-    --device-batch-size=32 \
+    --device-batch-size=16 \
     --model-tag=$TAG --run=$WANDB_RUN
 
 fi
