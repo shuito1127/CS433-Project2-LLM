@@ -1,0 +1,5 @@
+date,question,tag,mixture,depth,total_flops,pretrain_flops,sft_flops,final_score,math,code,arithmetic,gsm8k_easy,python_math,mbpp_easy,bpb_fineweb,bpb_finemath,bpb_codeparrot,notes
+2026-12-09 18:19,Q2,q2_mix_10_30_60,"fineweb:0.1,finemath:0.3,codeparrot:0.6",8,3.000e+17,2.865e+17,1.346e+16,8.05,3.45,12.65,3.50,3.40,22.00,3.30,1.1887,0.8235,0.5214,Q2a: code-heavy
+2026-12-09 18:19,Q2,q2_mix_0_50_50,"finemath:0.5,codeparrot:0.5",8,3.000e+17,2.865e+17,1.346e+16,7.65,4.54,10.75,5.00,4.08,21.50,0.00,1.4404,0.7904,0.5340,Q2a: no web
+2026-12-09 18:20,Q2,q2_mix_10_60_30,"fineweb:0.1,finemath:0.6,codeparrot:0.3",8,3.000e+17,2.865e+17,1.346e+16,10.16,7.72,12.60,10.00,5.44,23.00,2.20,1.2028,0.7887,0.5900,Q2a: math-heavy
+2026-12-09 18:21,Q2,q2_mix_40_35_25,"fineweb:0.4,finemath:0.35,codeparrot:0.25",8,3.000e+17,2.865e+17,1.346e+16,6.23,3.20,9.25,3.00,3.40,18.50,0.00,1.1178,0.8424,0.6255,Q2a: more web
