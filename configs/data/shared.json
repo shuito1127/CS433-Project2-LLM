@@ -1,0 +1,9 @@
+{
+  "comment": "Shared team pretraining data: keeps baseline 4-shard fineweb intact for tokenizer, adds fineweb_extra (8 shards), finemath (20 shards), and codeparrot (all 10 shards).",
+  "pretrain": {
+    "fineweb": {"registry": "fineweb", "num_shards": 4},
+    "fineweb_extra": {"registry": "fineweb", "num_shards": 8},
+    "finemath": {"registry": "finemath", "num_shards": 20},
+    "codeparrot": {"registry": "codeparrot", "num_shards": 10}
+  }
+}
