@@ -9,8 +9,7 @@
 #SBATCH --partition=l40s
 #SBATCH --qos=academic
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=64G
+#SBATCH --cpus-per-task=8
 #SBATCH --time=04:00:00
 #SBATCH --job-name=prep_data
 #SBATCH --output=logs/%x-%j.log
@@ -22,7 +21,7 @@ export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-/scratch/$USER/nanochat}"
 export PYTHONUNBUFFERED=1
 
 CONFIG="${CONFIG:-configs/data/shared.json}"
-WORKERS="${WORKERS:-15}"
+WORKERS="${WORKERS:-7}"
 
 open_acl() {
     for u in yuhuang shito; do
