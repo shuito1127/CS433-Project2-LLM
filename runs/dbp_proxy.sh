@@ -26,6 +26,8 @@ SFT_MIXTURE="${SFT_MIXTURE:-gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1}"
 BPB_SOURCES="${BPB_SOURCES:-fineweb,finemath,codeparrot}"
 SKIP_PRETRAIN="${SKIP_PRETRAIN:-}"
 DEVICE_BATCH="${DEVICE_BATCH:-32}"    # micro-batch per GPU; only changes grad accumulation (16 fits d12 on an L40S)
+PRETRAIN_BATCH="${PRETRAIN_BATCH:-}"  # ablation: override plan_budget's pretraining batch, same tokens (steps rescaled)
+NOTES="${NOTES:-}"
 : "${MIX:?set MIX=fineweb, MIX=mix, or a mixture spec}"
 : "${DEPTH:?set DEPTH, e.g. DEPTH=8}"
 
@@ -53,6 +55,11 @@ cmd = training_flags(plan, cost(plan, budget=budget))[0][1]
 print(re.search(r"--num-iterations (\d+)", cmd).group(1), re.search(r"--batch-size (\d+)", cmd).group(1))
 EOF
 )
+if [ -n "$PRETRAIN_BATCH" ] && [ "$PRETRAIN_BATCH" != "$BATCH" ]; then
+    ITERS=$(( (ITERS * BATCH + PRETRAIN_BATCH / 2) / PRETRAIN_BATCH ))
+    BATCH=$PRETRAIN_BATCH
+    NOTES="${NOTES:+$NOTES; }batch=$BATCH (ablation)"
+fi
 echo "[$TAG] mixture=$MIXTURE depth=$DEPTH budget=$PROXY_FLOPS -> base_train --num-iterations $ITERS --batch-size $BATCH"
 
 # --- Pretraining -----------------------------------------------------------------------------------------------
@@ -79,4 +86,4 @@ python -m analysis.eval_bpb --model-tag $TAG --sources "$BPB_SOURCES" --output r
 
 # --- One row in the shared table -------------------------------------------------------------------------------
 python -m analysis.append_result --tag $TAG --question Q1 --mixture "$MIXTURE" --depth $DEPTH \
-    --eval results/$TAG.json --bpb results/$TAG.bpb.json --csv experiments/results.csv
+    --eval results/$TAG.json --bpb results/$TAG.bpb.json --csv experiments/results.csv --notes "$NOTES"
