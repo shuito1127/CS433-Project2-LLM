@@ -25,6 +25,7 @@ SFT_BATCH="${SFT_BATCH:-512}"         # explicit: chat_sft would otherwise inher
 SFT_MIXTURE="${SFT_MIXTURE:-gsm8k:4,mbpp:8,tinygsm:1,smoltalk:1}"
 BPB_SOURCES="${BPB_SOURCES:-fineweb,finemath,codeparrot}"
 SKIP_PRETRAIN="${SKIP_PRETRAIN:-}"
+DEVICE_BATCH="${DEVICE_BATCH:-32}"    # micro-batch per GPU; only changes grad accumulation (16 fits d12 on an L40S)
 : "${MIX:?set MIX=fineweb, MIX=mix, or a mixture spec}"
 : "${DEPTH:?set DEPTH, e.g. DEPTH=8}"
 
@@ -60,7 +61,7 @@ $LAUNCH scripts.base_train $SEP \
     --depth=$DEPTH --max-seq-len=1024 --window-pattern=L \
     --mixture="$MIXTURE" \
     --num-iterations=$ITERS --batch-size=$BATCH \
-    --device-batch-size=32 --eval-every=1000 \
+    --device-batch-size=$DEVICE_BATCH --eval-every=1000 \
     --model-tag=$TAG --run=$WANDB_RUN
 fi
 
@@ -69,7 +70,7 @@ $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$TAG \
     --mixture="$SFT_MIXTURE" \
     --num-iterations=$SFT_STEPS --batch-size=$SFT_BATCH \
-    --device-batch-size=32 --val-every=-1 \
+    --device-batch-size=$DEVICE_BATCH --val-every=-1 \
     --run=$WANDB_RUN
 
 # --- Evaluation ----------------------------------------------------------------------------------------------------
