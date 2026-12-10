@@ -25,18 +25,29 @@ TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 CHINCHILLA_A = 0.5
 
 
-def load_runs(path):
-    runs = []
+def load_runs(path, extra=()):
+    """Q1 rows of `path`, plus rows picked by tag from other CSVs (extra = ["file.csv:tag", ...]), e.g. a Q2 run
+    made with the same pipeline that doubles as a point on a Q1 curve."""
+    rows = []
     with open(path, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r["question"] != "Q1" or not r["depth"]:
-                continue
-            model = build_model({"depth": int(r["depth"])})
-            n = scaling_params(model)
-            tokens = float(r["pretrain_flops"]) / model.estimate_flops()
-            budget = float(f"{float(r['total_flops']):.0e}")  # 2.998e17 -> 3e17
-            runs.append({**r, "depth": int(r["depth"]), "params": n, "tokens": tokens, "tpp": tokens / n,
-                         "budget": budget, "ablation": "ablation" in (r.get("notes") or "")})
+        rows += [r for r in csv.DictReader(f) if r["question"] == "Q1"]
+    for spec in extra:
+        file, tag = spec.rsplit(":", 1)
+        with open(file, encoding="utf-8") as f:
+            picked = [r for r in csv.DictReader(f) if r["tag"] == tag]
+        if not picked:
+            raise SystemExit(f"tag {tag} not found in {file}")
+        rows += picked
+    runs = []
+    for r in rows:
+        if not r["depth"]:
+            continue
+        model = build_model({"depth": int(r["depth"])})
+        n = scaling_params(model)
+        tokens = float(r["pretrain_flops"]) / model.estimate_flops()
+        budget = float(f"{float(r['total_flops']):.0e}")  # 2.998e17 -> 3e17
+        runs.append({**r, "depth": int(r["depth"]), "params": n, "tokens": tokens, "tpp": tokens / n,
+                     "budget": budget, "ablation": "ablation" in (r.get("notes") or "")})
     latest = {r["tag"]: r for r in runs}  # a rerun of the same tag replaces the earlier row (the CSV stays append-only)
     return sorted(latest.values(), key=lambda r: (r["mixture"], r["budget"], r["depth"]))
 
@@ -60,11 +71,21 @@ def depth_for_params(target):
     return best, scaling_params(build_model({"depth": best}))
 
 
+def short_mix(mix):
+    """fineweb:1.0 -> FineWeb; fineweb:0.1,finemath:0.6,codeparrot:0.3 -> web/math/code 10/60/30."""
+    w = dict(part.split(":") for part in mix.split(","))
+    if set(w) == {"fineweb"}:
+        return "FineWeb"
+    if set(w) <= set(SOURCES):
+        return "web/math/code " + "/".join(f"{float(w.get(s, 0)) * 100:.0f}" for s in SOURCES)
+    return mix
+
+
 def curve_name(mix, budget):
-    return f"{mix} @ {budget:.0e}".replace("e+", "e")
+    return f"{short_mix(mix)} @ {budget:.0e}".replace("e+", "e")
 
 
-def plot(curves, fits, path):
+def plot(curves, fits, path, relative=True):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -72,15 +93,17 @@ def plot(curves, fits, path):
 
     fig, axes = plt.subplots(1, len(SOURCES), figsize=(12, 3.9), sharex=True)
     for ax, src in zip(axes, SOURCES):
+        depths = {}  # x -> depth, labelled once per panel along the top edge
         for i, (key, runs) in enumerate(curves.items()):
             pts = [(r["params"] / 1e6, float(r[f"bpb_{src}"]), r["depth"]) for r in runs if r[f"bpb_{src}"]]
             if not pts:
                 continue
             xs, ys, ds = zip(*pts)
+            if relative:  # excess over the curve's best run, so curves at very different levels share one axis
+                ys = [y - min(ys) for y in ys]
             color = COLORS[i % len(COLORS)]
             ax.plot(xs, ys, color=color, lw=2, marker="o", ms=8, mec="white", mew=2, label=curve_name(*key), zorder=3)
-            for x, y, d in zip(xs, ys, ds):
-                ax.annotate(f"d{d}", (x, y), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=8, color=TEXT2)
+            depths.update(zip(xs, ds))
             fit = fits.get((key, src))
             if fit:
                 ax.axvline(fit[0] / 1e6, color=color, lw=1, ls=":", zorder=1)
@@ -88,20 +111,24 @@ def plot(curves, fits, path):
         ax.set_xticks([20, 30, 50, 70, 100, 150, 200])
         ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
         ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-        ax.margins(x=0.08, y=0.15)
+        ax.margins(x=0.08, y=0.22)
+        for x, d in depths.items():
+            ax.text(x, 0.97, f"d{d}", transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color=TEXT2)
         ax.set_title(f"val BPB on {src}", fontsize=11, color=TEXT, loc="left")
         ax.set_xlabel("scaling params (M)", color=TEXT2)
         ax.grid(True, color=GRID, lw=0.8)
         ax.tick_params(colors=TEXT2)
         for s in ax.spines.values():
             s.set_visible(False)
-    axes[0].set_ylabel("bits per byte (lower is better)", color=TEXT2)
+    axes[0].set_ylabel("BPB minus the curve's best" if relative else "bits per byte (lower is better)", color=TEXT2)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(labels), frameon=False, fontsize=9,
+    ncol = min(len(labels), 4)
+    fig.legend(handles, labels, loc="lower center", ncol=ncol, frameon=False, fontsize=9,
                title="pretraining mixture @ total FLOPs (dotted line: fitted optimum)", title_fontsize=9)
     fig.suptitle("Q1: model size vs. fixed-set val BPB at fixed compute", x=0.01, ha="left", fontsize=12, color=TEXT)
-    fig.tight_layout(rect=(0, 0.12, 1, 1))
-    fig.savefig(path, dpi=200)
+    rows = -(-len(labels) // ncol)
+    fig.tight_layout(rect=(0, 0.08 + 0.05 * rows, 1, 1))
+    fig.savefig(path, dpi=200, bbox_inches="tight")
     print(f"Wrote {path}")
 
 
@@ -115,9 +142,12 @@ def main():
     p.add_argument("--csv", default="experiments/results.csv")
     p.add_argument("--plot", default="results/q1_scaling.png")
     p.add_argument("--target-flops", type=float, default=None, help="pretraining FLOPs of the final run")
+    p.add_argument("--extra", nargs="*", default=[], metavar="CSV:TAG",
+                   help="add rows by tag from another CSV, e.g. experiments/q2_results.csv:q2_mix_10_60_30")
+    p.add_argument("--absolute", action="store_true", help="plot raw BPB instead of BPB minus each curve's best")
     a = p.parse_args()
 
-    runs = load_runs(a.csv)
+    runs = load_runs(a.csv, a.extra)
     curves = defaultdict(list)
     for r in runs:
         if not r["ablation"]:
@@ -175,7 +205,7 @@ def main():
                 diffs += f"  dscore={float(r['final_score']) - float(base['final_score']):+.2f}"
             print(f"  {r['tag']:<26s} ({r['notes']}){diffs}")
 
-    plot(curves, fits, a.plot)
+    plot(curves, fits, a.plot, relative=not a.absolute)
 
 
 if __name__ == "__main__":
