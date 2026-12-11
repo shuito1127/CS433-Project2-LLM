@@ -22,7 +22,7 @@ cd "${SLURM_SUBMIT_DIR:-.}"
 source .venv/bin/activate
 export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-/scratch/$USER/nanochat}"
 export DEVICE_BATCH="${DEVICE_BATCH:-16}"   # 16 fits the L40S (48 GB); 32 is fine on an H100
-export NPROC=1
+export NPROC="${NPROC:-1}"                  # multi-GPU: also pass --gres=gpu:N --cpus-per-task=8N to sbatch
 export PYTHONUNBUFFERED=1                   # print0 goes to stdout; without this the log stays silent for minutes
 
 echo "job $SLURM_JOB_ID on $(hostname) | $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader)"
