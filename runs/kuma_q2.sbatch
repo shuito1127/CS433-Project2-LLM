@@ -12,7 +12,7 @@
 #SBATCH --qos=academic
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
-#SBATCH --time=03:00:00
+#SBATCH --time=01:30:00
 #SBATCH --job-name=q2
 #SBATCH --output=logs/%x-%j.log
 
