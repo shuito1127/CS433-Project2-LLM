@@ -38,8 +38,9 @@ if [ "$NPROC" -gt 1 ]; then LAUNCH="torchrun --standalone --nproc_per_node=$NPRO
 # FineWeb and CodeParrot stay in their first epoch; FineMath starts a second epoch at step ~4274 (88.6%), so the
 # last ~0.17B FineMath tokens (~11%) are repeats.
 python -m scripts.prepare_data --config configs/data/shared.json
-# TODO(Shu): build the SFT sources (tinygsm, gsm8k, metamathqa, mbpp, magicoder) with your data config, e.g.
-# python -m scripts.prepare_data --config configs/data/sft.json
+# SFT sources (configs/data/transfer.json): GSM8K, MBPP, Magicoder (all), TinyGSM (21K), MetaMathQA (50K) and
+# SmolTalk (46K, not used by the final recipe); its fineweb entry is the same as above and is skipped as built.
+python -m scripts.prepare_data --config configs/data/transfer.json
 
 # Step 2: tokenizer (fixed: BPE, 32K vocab, ~2B characters of fineweb; CPU, free)
 python -m scripts.tok_train
@@ -60,8 +61,8 @@ $LAUNCH scripts.base_train $SEP \
 
 # -----------------------------------------------------------------------------
 # Step 4: SFT (C_SFT = 1.195e17 FLOPs, 4.0% of B)
-# TODO(Shu): please confirm / complete. This is the exact command of the submitted run (sft:safety_d14_sftshu200):
-# your best recipe (35% TinyGSM / 55% math / 10% code) with the 3x "large" pool so that 200 steps stay in one pass.
+# The exact command of the submitted run (Q3 recipe: 35% TinyGSM / 55% math / 10% code, with the 3x "large"
+# candidate pool so that all 200 steps stay within one pass over the mixture).
 $LAUNCH scripts.chat_sft $SEP \
     --model-tag=$TAG --output-tag=$SFT_TAG \
     --mixture="tinygsm:10.5,gsm8k:6.068301,metamathqa:6.068301,mbpp:2.188716,magicoder:1.641537" \
