@@ -1,16 +1,18 @@
 #!/bin/bash
 # Build Q2b (FineWeb filtering) and Q2c (Data repetition) variants on Kuma.
+# Optional $1: comma-separated source names for --only (default: build all missing in configs/data/q2_variants.json).
 # Raw parquet shards are already on disk in /scratch/$USER/nanochat/raw/ (no downloads needed).
-# Short 1-hour walltime for faster Kuma backfill scheduling.
 #
-# Submit from the repo root:
-#   sbatch runs/kuma_q2_prep.sbatch
+# Examples:
+#   sbatch -J q2c_prep --time=00:25:00 runs/kuma_q2_prep.sbatch "finemath_4ep,codeparrot_4ep,finemath_16ep,codeparrot_16ep"
+#   sbatch -J q2b_stem_prep --time=01:30:00 runs/kuma_q2_prep.sbatch "fineweb_stem"
+#
 #SBATCH --account=cs-433
 #SBATCH --partition=l40s
 #SBATCH --qos=academic
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
-#SBATCH --time=01:00:00
+#SBATCH --time=01:30:00
 #SBATCH --job-name=q2_prep
 #SBATCH --output=logs/%x-%j.log
 
@@ -20,8 +22,13 @@ source .venv/bin/activate
 export NANOCHAT_BASE_DIR="${NANOCHAT_BASE_DIR:-/scratch/$USER/nanochat}"
 export PYTHONUNBUFFERED=1
 
-echo "job $SLURM_JOB_ID on $(hostname) | base=$NANOCHAT_BASE_DIR"
-python -m scripts.prepare_data --config configs/data/q2_variants.json --num-workers 7
+ONLY="${1:-}"
+echo "job $SLURM_JOB_ID on $(hostname) | base=$NANOCHAT_BASE_DIR | only=${ONLY:-ALL}"
+if [ -n "$ONLY" ]; then
+    python -m scripts.prepare_data --config configs/data/q2_variants.json --only "$ONLY" --num-workers 7
+else
+    python -m scripts.prepare_data --config configs/data/q2_variants.json --num-workers 7
+fi
 
 for u in yuhuang shito; do
     setfacl -m "u:${u}:rx" "/scratch/$USER" "$NANOCHAT_BASE_DIR" "$NANOCHAT_BASE_DIR/data"
@@ -31,4 +38,4 @@ for u in yuhuang shito; do
         fi
     done
 done
-echo "=== Q2b/Q2c data variants built and readable ==="
+echo "=== Q2b/Q2c prep (${ONLY:-ALL}) complete and readable ==="
