@@ -56,7 +56,7 @@ Things to know:
 | `analysis/q1_errors.py` | Error categories of the per-problem evaluation outputs (math and code) |
 | `analysis/merge_optim_shards.py` | Merges per-GPU optimizer shards into one, for single-GPU SFT |
 | `<Q2 scripts: Anthony>` | `<TODO: Anthony, 2-3 lines>` |
-| `<Q3 scripts/configs: Shu>` | `<TODO: Shu, 2-3 lines>` |
+| `runs/ex01.sh` | Q3: SFT transfer experiments with controlled compute, varying data mixtures and training steps on fixed pretrained checkpoints. |
 
 No fixed file (§7 of the handout) was modified.
 
@@ -65,7 +65,7 @@ No fixed file (§7 of the handout) was modified.
 - **Q1, model size (data vs. parameters):** iso-FLOP grids d6–d12 at 3e17 and 1e18 on FineWeb and on the mix. The
   compute-optimal size grows as C^0.56–0.63. Extrapolating to 2.9e18 gives ~180–220M params, so we picked d14.
 - **Q2, pretraining mixture:** `<TODO: Anthony>` Proxies (d8 @ 3e17) picked 10/60/30, ahead of 10/70/20 and 5/65/30.
-- **Q3, SFT:** `<TODO: Shu>` 200 steps of TinyGSM/math/code 35/55/10 (mixture weights in `runs/experiment.sh`).
+- **Q3, SFT:** Controlled ablations showed that bridge supervision from TinyGSM substantially improved Python Math accuracy, with the best tested mixture consisting of 35% TinyGSM, 55% math, and 10% code by candidate conversation count. This recipe also improved the domain-pretrained d12 model, and extending SFT to 200 steps on d14 yielded the best full-budget validation score (mixture weights in `runs/experiment.sh`).
 
 All numbers in the report come from `experiments/results.csv` and the `results/` files these scripts write.
 
