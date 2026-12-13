@@ -1,3 +1,76 @@
+# Our submission (team `<team name>`)
+
+> This section describes our recipe and code. The course handout README starts at
+> [CS-433 Project 2, Option A](#cs-433-project-2-option-a-compute-limited-llm-training-for-math--code) below.
+
+**Final model:** d14 (164M scaling params, width 896), 10/60/30 FineWeb/FineMath/CodeParrot pretraining, 200-step math/code SFT, no RL.
+
+| | C_pretrain | C_SFT | C_RL | C_total | Validation score (math / code) |
+|---|---|---|---|---|---|
+| Submitted run (from scratch, `runs/experiment.sh`) | 2.880e18 | 1.195e17 | 0 | 3.000e18 (99.99%) | 27.13 (24.67 / 29.60) |
+| Original run (exploration base dir) | 2.880e18 | 1.195e17 | 0 | 3.000e18 (99.99%) | 27.39 (30.69 / 24.10) |
+
+Baseline: 8.87. Both runs use the same command and data, and all data fingerprints match. The original run pretrained
+on 4 GPUs and ran SFT on 1 GPU after merging the optimizer shards. The submitted run used 1 GPU throughout. The small
+score gap comes from that change and from GPU nondeterminism. `check_flops --depth 14` passes.
+
+## Reproduce
+
+From the repository root on a GPU node, with a fresh `$NANOCHAT_BASE_DIR`:
+
+```bash
+bash runs/experiment.sh             # 1 GPU, ~9 h on an L40S
+NPROC=4 bash runs/experiment.sh     # 4 GPUs, same recipe and FLOPs
+python -m scripts.evaluate --submission submission/   # should print "OK, within budget"
+```
+
+The runner does data (`configs/data/shared.json`, `configs/data/transfer.json`), tokenizer, pretraining, SFT,
+evaluation, and packaging. On Kuma (SCITAS), use the sbatch wrapper. It defaults to `/scratch/$USER/nanochat_repro`:
+
+```bash
+mkdir -p logs && sbatch -J repro_full --time=18:00:00 runs/kuma_experiment.sbatch
+```
+
+Things to know:
+- Pretraining and SFT must use the **same `NPROC`**. SFT warm-starts the optimizer, and MuonAdamW stores its state
+  sharded per GPU. To run SFT on 1 GPU from a multi-GPU base checkpoint, first merge the shards with
+  `analysis/merge_optim_shards.py`.
+- `uv` must be on `PATH` inside the job. The sbatch adds `~/.local/bin`.
+- `DEVICE_BATCH` only changes gradient accumulation. 16 fits d14 on a 48 GB L40S.
+- After `make_submission`, fill `how_used` and `notes` in `submission/data_card.json`. `make_submission` keeps them
+  when it is re-run.
+
+## Code we added
+
+| Path | What it does |
+|---|---|
+| `runs/experiment.sh` | The experiment runner: rebuilds the submitted model from scratch |
+| `runs/kuma_experiment.sbatch` | Slurm wrapper for the runner on Kuma (`MODE=prep` builds only data + tokenizer) |
+| `configs/data/shared.json` | Pretraining data: fineweb (4), fineweb_extra (8, unused), finemath (20), codeparrot (10 shards) |
+| `configs/data/transfer.json` | SFT data: gsm8k, mbpp, magicoder, tinygsm (21K), metamathqa (50K), smoltalk (46K, unused) |
+| `runs/dbp_proxy.sh` | Q1 proxy run: one mixture × one depth at a fixed budget (default 3e17), then evaluation, fixed-set BPB, and a row in `experiments/results.csv` |
+| `runs/kuma_dbp.sbatch` | Slurm wrapper for `dbp_proxy.sh` |
+| `analysis/eval_bpb.py` | Validation BPB per source on the same held-out documents for every model, so mixtures are comparable |
+| `analysis/append_result.py` | Appends one run to `experiments/results.csv` |
+| `analysis/q1_scaling.py` | Q1: BPB vs. model size per budget, compute-optimal size N\* and its exponent, depth suggestion for a target budget |
+| `analysis/q1_errors.py` | Error categories of the per-problem evaluation outputs (math and code) |
+| `analysis/merge_optim_shards.py` | Merges per-GPU optimizer shards into one, for single-GPU SFT |
+| `<Q2 scripts: Anthony>` | `<TODO: Anthony, 2-3 lines>` |
+| `<Q3 scripts/configs: Shu>` | `<TODO: Shu, 2-3 lines>` |
+
+No fixed file (§7 of the handout) was modified.
+
+## How the recipe was chosen
+
+- **Q1, model size (data vs. parameters):** iso-FLOP grids d6–d12 at 3e17 and 1e18 on FineWeb and on the mix. The
+  compute-optimal size grows as C^0.56–0.63. Extrapolating to 2.9e18 gives ~180–220M params, so we picked d14.
+- **Q2, pretraining mixture:** `<TODO: Anthony>` Proxies (d8 @ 3e17) picked 10/60/30, ahead of 10/70/20 and 5/65/30.
+- **Q3, SFT:** `<TODO: Shu>` 200 steps of TinyGSM/math/code 35/55/10 (mixture weights in `runs/experiment.sh`).
+
+All numbers in the report come from `experiments/results.csv` and the `results/` files these scripts write.
+
+---
+
 # CS-433 Project 2, Option A: Compute-Limited LLM Training for Math & Code
 
 You get a fixed compute budget, counted in FLOPs, and an empty model. With that budget you train a small
