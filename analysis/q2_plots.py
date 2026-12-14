@@ -72,7 +72,7 @@ def make_figure(rows, out_png, out_pdf):
     ax.set_yticklabels(labels, fontsize=8.5, color=TEXT)
     ax.set_xlim(0, 12.0)
     ax.set_xlabel("validation score (%)", color=TEXT2, fontsize=9)
-    ax.set_title("A. Q2a: Mixture ratio (web/math/code)", fontsize=10.5, color=TEXT, loc="left")
+    ax.set_title("a) mixture ratio (web/math/code)", fontsize=10.5, color=TEXT, loc="left")
     ax.grid(True, axis="x", color=GRID, lw=0.8)
     ax.tick_params(colors=TEXT2)
     for s in ax.spines.values():
@@ -86,7 +86,7 @@ def make_figure(rows, out_png, out_pdf):
     stem = [float(rows["q2b_stem_40_35_25"]["final_score"]), float(rows["q2b_stem_10_60_30"]["final_score"])]
     x = np.arange(len(groups))
     w = 0.25
-    b1 = ax.bar(x - w, unfilt, width=w, color=COLORS[0], label="Unfiltered", zorder=3)
+    b1 = ax.bar(x - w, unfilt, width=w, color=COLORS[0], label="unfiltered", zorder=3)
     b2 = ax.bar(x, hq, width=w, color=COLORS[2], label="HQ filter (57%)", zorder=3)
     b3 = ax.bar(x + w, stem, width=w, color=COLORS[1], label="STEM filter (2.4%)", zorder=3)
     for bars_g in (b1, b2, b3):
@@ -98,7 +98,7 @@ def make_figure(rows, out_png, out_pdf):
     ax.set_xticklabels(groups, fontsize=8.5, color=TEXT)
     ax.set_ylim(0, 12.2)
     ax.set_ylabel("validation score (%)", color=TEXT2, fontsize=9)
-    ax.set_title("B. Q2b: Heuristic FineWeb filtering", fontsize=10.5, color=TEXT, loc="left")
+    ax.set_title("b) FineWeb heuristic filtering", fontsize=10.5, color=TEXT, loc="left")
     ax.legend(frameon=False, fontsize=8, loc="upper left")
     ax.grid(True, axis="y", color=GRID, lw=0.8)
     ax.tick_params(colors=TEXT2)
@@ -108,10 +108,10 @@ def make_figure(rows, out_png, out_pdf):
     # --- Panel C: Q2c Data Repetition (Score + Domain Val BPB) ---
     ax = axes[2]
     rep_order = [
-        ("q2_mix_10_60_30", "1× fresh"),
-        ("q2c_rep_4ep_code", "4× code\nonly"),
-        ("q2c_rep_4ep_both", "4× math\n+ code"),
-        ("q2c_rep_16ep_both", "16× math\n+ code"),
+        ("q2_mix_10_60_30", "1x fresh"),
+        ("q2c_rep_4ep_code", "4x code\nonly"),
+        ("q2c_rep_4ep_both", "4x math\n+ code"),
+        ("q2c_rep_16ep_both", "16x math\n+ code"),
     ]
     r_labels = [lbl for _, lbl in rep_order]
     r_scores = [float(rows[t]["final_score"]) for t, _ in rep_order]
@@ -119,7 +119,7 @@ def make_figure(rows, out_png, out_pdf):
     r_bpb_c = [float(rows[t]["bpb_codeparrot"]) for t, _ in rep_order]
     rx = np.arange(len(r_labels))
 
-    l1 = ax.bar(rx, r_scores, width=0.48, color="#dce9f9", edgecolor=COLORS[0], lw=1.2, label="Val score (%)", zorder=2)
+    l1 = ax.bar(rx, r_scores, width=0.48, color="#dce9f9", edgecolor=COLORS[0], lw=1.2, label="val score (%)", zorder=2)
     for b, sc in zip(l1, r_scores):
         ax.text(b.get_x() + b.get_width() / 2, sc + 0.2, f"{sc:.2f}",
                 ha="center", va="bottom", fontsize=8, color=COLORS[0], fontweight="bold")
@@ -150,11 +150,11 @@ def make_figure(rows, out_png, out_pdf):
                  ha="center", fontsize=7.8, color=COLORS[2])
 
     handles = [l1, p1[0], p2[0]]
-    ax.legend(handles, ["Val score (%)", "FineMath BPB", "CodeParrot BPB"],
+    ax.legend(handles, ["val score (%)", "FineMath BPB", "CodeParrot BPB"],
               frameon=False, fontsize=7.8, loc="upper left", ncol=2, columnspacing=0.8, handletextpad=0.4)
-    ax.set_title("C. Q2c: Multi-epoch repetition (10/60/30)", fontsize=10.5, color=TEXT, loc="left")
+    ax.set_title("c) multi-epoch repetition (10/60/30)", fontsize=10.5, color=TEXT, loc="left")
 
-    fig.suptitle("Q2: Pretraining data recipe ablations (d8 @ 3e17 FLOPs, fixed baseline SFT & held-out val BPB)",
+    fig.suptitle("Q2: pretraining data ablations at d8 and 3e17 FLOPs (fixed baseline SFT)",
                  x=0.01, ha="left", fontsize=11.5, color=TEXT)
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
