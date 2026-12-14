@@ -62,12 +62,14 @@ def make_figure(rows, out_png, out_pdf):
     bar_colors = [COLORS[1] if tag == "q2_mix_10_60_30" else COLORS[0] for tag, _ in mix_order]
     y = np.arange(len(labels))
     bars = ax.barh(y, scores, color=bar_colors, height=0.62, zorder=3)
-    ax.axvline(8.87, color=TEXT2, ls="--", lw=1.1, zorder=2)
-    ax.text(8.98, 0.25, "d12 base\n(8.87)", fontsize=7.5, color=TEXT2, va="bottom")
+    ax.axvline(8.87, color=TEXT2, ls="--", lw=1.1, zorder=1)
+    ax.text(9.05, 0.25, "d12 base\n(8.87)", fontsize=7.5, color=TEXT2, va="bottom",
+            bbox=dict(facecolor="white", edgecolor="none", pad=0.6), zorder=4)
     for bar, sc in zip(bars, scores):
-        ax.text(sc + 0.18, bar.get_y() + bar.get_height() / 2, f"{sc:.2f}",
+        ax.text(sc + 0.16, bar.get_y() + bar.get_height() / 2, f"{sc:.2f}",
                 va="center", ha="left", fontsize=8.5, color=TEXT,
-                fontweight="bold" if sc > 10 else "normal")
+                fontweight="bold" if sc > 10 else "normal",
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.6), zorder=4)
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=8.5, color=TEXT)
     ax.set_xlim(0, 12.0)
