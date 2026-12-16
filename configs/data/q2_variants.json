@@ -1,0 +1,43 @@
+{
+  "comment": "Q2b (FineWeb filtering) and Q2c (Data repetition) variants under NEW source names so plain fineweb/finemath/codeparrot reference val splits stay untouched.",
+  "pretrain": {
+    "fineweb_hq": {
+      "registry": "fineweb",
+      "num_shards": 4,
+      "filter": "my_filters:fineweb_hq",
+      "data_flops": 0,
+      "notes": "Q2b heuristic English (language_score>=0.92), length (200-8000 tok), and text-hygiene filter on 4 FineWeb shards"
+    },
+    "fineweb_stem": {
+      "registry": "fineweb",
+      "num_shards": 6,
+      "filter": "my_filters:fineweb_stem",
+      "data_flops": 0,
+      "notes": "Q2b educational/STEM URL + keyword heuristic filter on 6 FineWeb shards"
+    },
+    "finemath_4ep": {
+      "registry": "finemath",
+      "num_shards": 2,
+      "max_docs": 96000,
+      "notes": "Q2c ~142M tokens -> ~4 epochs at 60% of 950M-token d8 3e17 proxy"
+    },
+    "codeparrot_4ep": {
+      "registry": "codeparrot",
+      "num_shards": 2,
+      "max_docs": 44000,
+      "notes": "Q2c ~71M tokens -> ~4 epochs at 30% of 950M-token d8 3e17 proxy"
+    },
+    "finemath_16ep": {
+      "registry": "finemath",
+      "num_shards": 1,
+      "max_docs": 24000,
+      "notes": "Q2c ~35.5M tokens -> ~16 epochs at 60% of 950M-token d8 3e17 proxy"
+    },
+    "codeparrot_16ep": {
+      "registry": "codeparrot",
+      "num_shards": 1,
+      "max_docs": 11000,
+      "notes": "Q2c ~17.8M tokens -> ~16 epochs at 30% of 950M-token d8 3e17 proxy"
+    }
+  }
+}
