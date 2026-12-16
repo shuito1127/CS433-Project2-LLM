@@ -1,4 +1,4 @@
-# Our submission (team `<team name>`)
+# Our submission (team `SAY`)
 
 > This section describes our recipe and code. The course handout README starts at
 > [CS-433 Project 2, Option A](#cs-433-project-2-option-a-compute-limited-llm-training-for-math--code) below.
@@ -55,7 +55,9 @@ Things to know:
 | `analysis/q1_scaling.py` | Q1: BPB vs. model size per budget, compute-optimal size N\* and its exponent, depth suggestion for a target budget |
 | `analysis/q1_errors.py` | Error categories of the per-problem evaluation outputs (math and code) |
 | `analysis/merge_optim_shards.py` | Merges per-GPU optimizer shards into one, for single-GPU SFT |
-| `<Q2 scripts: Anthony>` | `<TODO: Anthony, 2-3 lines>` |
+| `configs/data/q2_variants.json`, `my_filters.py` | Q2b/Q2c data variants: zero-FLOP heuristic FineWeb filters (`fineweb_hq`, `fineweb_stem`) and 4x/16x capped repetition pools under separate source names |
+| `runs/q2_proxy.sh`, `runs/kuma_q2.sbatch`, `runs/kuma_q2_prep.sbatch`, `runs/kuma_prepare_data.sbatch` | Shared pretraining data builder and Q2 proxy runner logging to `experiments/q2_results.csv` with the same budget, SFT, and fixed-set val BPB as Q1 |
+| `analysis/q2_plots.py` | Q2 summary figure (`results/q2_summary.pdf`) covering mixture ratios, heuristic filtering, and multi-epoch repetition |
 | `runs/ex01.sh` | Q3: SFT transfer experiments with controlled compute, varying data mixtures and training steps on fixed pretrained checkpoints. |
 
 No fixed file (§7 of the handout) was modified.
@@ -64,10 +66,10 @@ No fixed file (§7 of the handout) was modified.
 
 - **Q1, model size (data vs. parameters):** iso-FLOP grids d6–d12 at 3e17 and 1e18 on FineWeb and on the mix. The
   compute-optimal size grows as C^0.56–0.63. Extrapolating to 2.9e18 gives ~180–220M params, so we picked d14.
-- **Q2, pretraining mixture:** `<TODO: Anthony>` Proxies (d8 @ 3e17) picked 10/60/30, ahead of 10/70/20 and 5/65/30.
+- **Q2, pretraining data recipe:** Controlled d8 runs at 3e17 FLOPs (13 runs in `experiments/q2_results.csv`) tested mixture ratios, zero-FLOP heuristic FineWeb filtering (`fineweb_hq`, `fineweb_stem`), and multi-epoch repetition (4x/16x). A 10/60/30 FineWeb/FineMath/CodeParrot mix was the interior peak (10.16 vs 3.27 FineWeb-only; ahead of 0/50/50, 40/35/25, 10/30/60, 10/70/20, and 5/65/30). Heuristic web filtering helped at 40% web (+0.77) but gave diminishing returns at 10% web, and 4x/16x repetition showed a sharp FineMath overfitting cliff (+0.20/+1.60 BPB) while CodeParrot tolerated 4x (+0.004 BPB), validating our 20-shard FineMath and 10-shard CodeParrot build with unfiltered 10% FineWeb.
 - **Q3, SFT:** Controlled ablations showed that bridge supervision from TinyGSM substantially improved Python Math accuracy, with the best tested mixture consisting of 35% TinyGSM, 55% math, and 10% code by candidate conversation count. This recipe also improved the domain-pretrained d12 model, and extending SFT to 200 steps on d14 yielded the best full-budget validation score (mixture weights in `runs/experiment.sh`).
 
-All numbers in the report come from `experiments/results.csv` and the `results/` files these scripts write.
+All numbers in the report come from `experiments/results.csv`, `experiments/q2_results.csv`, and the `results/` files these scripts write.
 
 ---
 
