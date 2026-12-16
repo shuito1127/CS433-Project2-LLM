@@ -14,6 +14,20 @@ Baseline: 8.87. Both runs use the same command and data, and all data fingerprin
 on 4 GPUs and ran SFT on 1 GPU after merging the optimizer shards. The submitted run used 1 GPU throughout. The small
 score gap comes from that change and from GPU nondeterminism. `check_flops --depth 14` passes.
 
+## Submitted checkpoint
+
+The packaged from-scratch submission directory (`policy/`, `tokenizer/`, `data_card.json`, `data_manifest.json`,
+`experiment.sh`, `submission.json`) is attached as `submission_SAY.tar.gz` (937 MB) to the `submission` GitHub Release:
+https://github.com/shuito1127/CS433-Project2-LLM/releases/tag/submission
+
+To download and evaluate it from the repository root:
+
+```bash
+mkdir -p submission
+curl -L https://github.com/shuito1127/CS433-Project2-LLM/releases/download/submission/submission_SAY.tar.gz | tar -xz -C submission
+python -m scripts.evaluate --submission submission/
+```
+
 ## Reproduce
 
 From the repository root on a GPU node, with a fresh `$NANOCHAT_BASE_DIR`:
